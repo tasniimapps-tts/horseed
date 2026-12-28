@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
-# BAYAAN PMS — drop/recreate PostgreSQL and apply Prisma migrations
+# Horseed Academy — drop/recreate PostgreSQL and apply Prisma migrations
 #
-# Usage (from repo root or backend/):
-#   sh backend/restore.sh
+# Usage (from server/):
+#   sh restore.sh
 #
 # Docker (production compose):
 #   docker compose exec backend npx prisma migrate deploy
@@ -11,10 +11,10 @@
 #   docker compose -f docker-compose.dev.yml exec backend npx prisma migrate deploy
 #
 # Env:
-#   DATABASE_URL   (preferred, from backend/.env)
+#   DATABASE_URL   (preferred, from server/.env)
 #   or DB_HOST DB_PORT DB_USER DB_NAME DB_PASSWORD
 #   CONFIRM=yes    skip interactive prompt
-#   SEED=yes       run prisma/seed.js after migrate
+#   SEED=yes       run prisma db seed after migrate
 
 set -e
 
@@ -30,7 +30,7 @@ fi
 DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-5432}"
 DB_USER="${DB_USER:-postgres}"
-DB_NAME="${DB_NAME:-apartment}"
+DB_NAME="${DB_NAME:-horseed}"
 DB_PASSWORD="${DB_PASSWORD:-}"
 CONFIRM="${CONFIRM:-}"
 SEED="${SEED:-}"
@@ -40,10 +40,9 @@ warn() { echo "[WARN] $1"; }
 die()  { echo "[ERROR] $1" >&2; exit 1; }
 
 command -v psql >/dev/null 2>&1 || die "psql not found. Install PostgreSQL client tools, or run migrations via Docker (see header)."
-command -v npx >/dev/null 2>&1 || die "npx not found. Install Node.js in backend/ first."
+command -v npx >/dev/null 2>&1 || die "npx not found. Install Node.js in server/ first."
 
 if [ -n "$DATABASE_URL" ]; then
-  # postgresql://user:pass@host:port/dbname?schema=public
   WITHOUT_PROTO=${DATABASE_URL#*://}
   USERINFO=${WITHOUT_PROTO%%@*}
   HOSTPART=${WITHOUT_PROTO#*@}
@@ -59,7 +58,7 @@ if [ -n "$DATABASE_URL" ]; then
   DB_NAME=${DBPATH%%\?*}
 fi
 
-[ -n "$DB_PASSWORD" ] || die "Database password is empty. Set DATABASE_URL in backend/.env or DB_PASSWORD."
+[ -n "$DB_PASSWORD" ] || die "Database password is empty. Set DATABASE_URL in server/.env or DB_PASSWORD."
 
 export PGPASSWORD="$DB_PASSWORD"
 PSQL="psql -h $DB_HOST -p $DB_PORT -U $DB_USER"
@@ -91,11 +90,11 @@ npx prisma migrate deploy
 
 if [ "$SEED" = "yes" ]; then
   info "Seeding..."
-  node prisma/seed.js
+  npx prisma db seed
 fi
 
 info "Tables:"
 $PSQL -d "$DB_NAME" -c "\dt"
 
 info "Restore complete."
-info "Optional seed:  SEED=yes sh backend/restore.sh"
+info "Optional seed:  SEED=yes sh restore.sh"

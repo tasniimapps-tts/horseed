@@ -1,6 +1,6 @@
-# BAYAAN PMS API — Express + Prisma + PostgreSQL
-# Build:  docker build -t bayaan-backend ./backend
-# Dev:    docker build --target development -t bayaan-backend-dev ./backend
+# Horseed API — Express + Prisma + PostgreSQL
+# Build:  docker build -t horseed-api ./server
+# Dev:    docker build --target development -t horseed-api-dev ./server
 
 FROM node:20-bookworm-slim AS base
 WORKDIR /app
@@ -19,17 +19,17 @@ EXPOSE 4000
 CMD ["sh", "-c", "npx prisma migrate deploy && npm run dev"]
 
 FROM base AS production
-ENV NODE_ENV=production
 ENV PORT=4000
 RUN npm ci
 COPY . .
 RUN npx prisma generate \
-  && mkdir -p /app/uploads \
+  && npm run build \
   && addgroup --system nodeapp \
   && adduser --system --ingroup nodeapp nodeapp \
   && chown -R nodeapp:nodeapp /app
+ENV NODE_ENV=production
 USER nodeapp
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=40s \
-  CMD node -e "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["sh", "-c", "npx prisma migrate deploy && if [ \"$SEED_ON_START\" = \"true\" ]; then node prisma/seed.js; fi && node src/index.js"]
+  CMD node -e "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["sh", "-c", "npx prisma migrate deploy && if [ \"$SEED_ON_START\" = \"true\" ]; then npx prisma db seed; fi && node dist/index.js"]

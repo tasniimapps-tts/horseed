@@ -1,22 +1,28 @@
-# BAYAAN PMS — production (Coolify / Docker Compose)
-# Point the public domain at the frontend service, port 80.
-# sslip.io example: http://YOUR_HOST.sslip.io:80  (include :80 for Coolify Traefik)
-# Use http:// for sslip.io unless you terminate TLS yourself.
+# Horseed Academy — production (Coolify / Docker Compose)
+# Point your public domain at the frontend service (port 80).
+#
+# Required Coolify environment variables (enable "Available at Buildtime"):
+#   DB_PASSWORD   — PostgreSQL password
+#   JWT_SECRET    — long random string for signing login tokens
+# Optional:
+#   DB_NAME=horseed   DB_USER=postgres
+#   CLIENT_ORIGIN=https://your-domain.com
+#   SEED_ON_START=true  (first deploy only, then false)
 
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-apartment}
+      POSTGRES_DB: ${DB_NAME:-horseed}
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Coolify env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     expose:
       - "5432"
     volumes:
-      - bayaan_pgdata:/var/lib/postgresql/data
+      - horseed_pgdata:/var/lib/postgresql/data
     networks:
-      - bayaan
+      - horseed
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -26,34 +32,30 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ./server
       target: production
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 4000
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in Coolify env}
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-apartment}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-horseed}?schema=public
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      UPLOAD_DIR: ./uploads
       SEED_ON_START: ${SEED_ON_START:-false}
     expose:
       - "4000"
-    volumes:
-      - bayaan_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
     networks:
-      - bayaan
+      - horseed
     healthcheck:
       test:
         [
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
@@ -62,8 +64,10 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./client
       target: production
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
     restart: unless-stopped
     expose:
       - "80"
@@ -71,7 +75,7 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - bayaan
+      - horseed
       - coolify
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
@@ -81,10 +85,9 @@ services:
       start_period: 15s
 
 networks:
-  bayaan:
+  horseed:
   coolify:
     external: true
 
 volumes:
-  bayaan_pgdata:
-  bayaan_uploads:
+  horseed_pgdata:

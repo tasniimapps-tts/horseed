@@ -8,6 +8,11 @@ import { errorHandler } from './middleware/error.js';
 const app = express();
 const port = Number(process.env.PORT) || 4000;
 
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET?.trim()) {
+  console.error('FATAL: JWT_SECRET is required in production. Set it in Coolify / server environment.');
+  process.exit(1);
+}
+
 app.use(helmet());
 app.use(
   cors({

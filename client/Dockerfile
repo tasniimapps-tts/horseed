@@ -1,8 +1,10 @@
-# BAYAAN PMS frontend — Vite React → nginx
-# Production builds with relative /api (nginx proxies to backend:4000).
+# Horseed frontend — Vite React → nginx (proxies /api to backend:4000)
 
 FROM node:20-alpine AS build
 WORKDIR /app
+
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
 
 COPY package.json package-lock.json ./
 RUN npm ci
