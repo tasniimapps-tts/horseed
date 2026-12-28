@@ -6,7 +6,7 @@ import api, { unwrap } from '../api/client';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody } from '../components/ui/Card';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+import { getApiBaseUrl } from '../api/config';
 
 async function download(url: string, filename: string) {
   const res = await fetch(url, {
@@ -26,6 +26,7 @@ export function ReportsPage() {
     queryFn: () => unwrap<{ id: string; name: string }[]>(api.get('/batches')),
   });
 
+  const API_BASE = getApiBaseUrl();
   const batchQs = batchId ? `&batchId=${batchId}` : '';
 
   return (

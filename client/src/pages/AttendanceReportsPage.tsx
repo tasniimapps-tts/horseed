@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardBody } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+import { getApiBaseUrl } from '../api/config';
 
 export function AttendanceReportsPage() {
   const [from, setFrom] = useState('');
@@ -32,6 +32,7 @@ export function AttendanceReportsPage() {
       ),
   });
 
+  const API_BASE = getApiBaseUrl();
   const params: Record<string, string> = {};
   if (from) params.from = from;
   if (to) params.to = to;

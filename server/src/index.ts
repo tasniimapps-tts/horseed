@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import apiRoutes from './routes/index.js';
 import { errorHandler } from './middleware/error.js';
 import { prepareDatabase, requireProductionSecrets } from './startup.js';
+import { resolveCorsOrigin } from './lib/corsOrigin.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
@@ -12,7 +13,7 @@ const port = Number(process.env.PORT) || 4000;
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173',
+    origin: resolveCorsOrigin(),
     credentials: true,
   }),
 );
