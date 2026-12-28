@@ -30,7 +30,9 @@ That usually means **`JWT_SECRET` is not in Coolify’s environment list** for t
    First boot can take **1–3 minutes** (schema sync). The health check allows **3 minutes** before marking unhealthy.  
    If you see **JWT_SECRET is missing**, fix env vars in Coolify.
 
-**DB password:** avoid `@ # %` in `DB_PASSWORD` unless URL-encoded, or Postgres connection may fail during schema sync.
+**DB password:** special characters are OK — the API URL-encodes `DB_PASSWORD` automatically.
+
+**Deploy failed on “backend unhealthy”:** older compose waited for backend health before starting the frontend. Current compose starts the frontend when the backend **container starts**. Check **backend logs** if the site loads but login/API fails.
 
 ### Why compose was changed
 

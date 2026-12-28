@@ -1,6 +1,26 @@
 import { execSync } from 'node:child_process';
 
+export function ensureDatabaseUrl(): void {
+  if (process.env.DATABASE_URL?.trim()) return;
+
+  const user = process.env.DB_USER ?? 'postgres';
+  const password = process.env.DB_PASSWORD ?? '';
+  const host = process.env.DB_HOST ?? 'postgres';
+  const port = process.env.DB_PORT ?? '5432';
+  const name = process.env.DB_NAME ?? 'horseed';
+
+  if (!password) {
+    console.error('[horseed] DATABASE_URL is missing and DB_PASSWORD is empty.');
+    process.exit(1);
+  }
+
+  const encoded = encodeURIComponent(password);
+  process.env.DATABASE_URL = `postgresql://${user}:${encoded}@${host}:${port}/${name}?schema=public`;
+}
+
 export async function prepareDatabase(): Promise<void> {
+  ensureDatabaseUrl();
+
   if (process.env.SKIP_DB_SETUP === 'true') {
     console.log('[horseed] SKIP_DB_SETUP=true — skipping database sync');
     return;
@@ -20,7 +40,7 @@ export async function prepareDatabase(): Promise<void> {
       execSync('npx prisma db push --skip-generate', { stdio: 'inherit', env: process.env });
     }
   } catch {
-    console.error('[horseed] Database setup failed. Check DATABASE_URL and Postgres logs.');
+    console.error('[horseed] Database setup failed. Check DATABASE_URL / DB_PASSWORD and Postgres logs.');
     process.exit(1);
   }
 
@@ -37,7 +57,11 @@ export async function prepareDatabase(): Promise<void> {
 
 export function requireProductionSecrets(): void {
   if (process.env.NODE_ENV !== 'production') return;
-  if (!process.env.JWT_SECRET?.trim()) {
+
+  const jwtOk = Boolean(process.env.JWT_SECRET?.trim());
+  console.log(`[horseed] JWT_SECRET configured: ${jwtOk ? 'yes' : 'NO'}`);
+
+  if (!jwtOk) {
     console.error('');
     console.error('============================================================');
     console.error('  HORSEED: JWT_SECRET is missing');
@@ -47,8 +71,6 @@ export function requireProductionSecrets(): void {
     console.error('');
     process.exit(1);
   }
-  if (!process.env.DATABASE_URL?.trim()) {
-    console.error('[horseed] DATABASE_URL is not set.');
-    process.exit(1);
-  }
+
+  ensureDatabaseUrl();
 }

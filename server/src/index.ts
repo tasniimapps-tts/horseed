@@ -18,17 +18,25 @@ app.use(
 );
 app.use(express.json());
 
-app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
 app.use('/api', apiRoutes);
 app.use(errorHandler);
 
 async function main() {
   requireProductionSecrets();
-  await prepareDatabase();
 
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Horseed API listening on port ${port}`);
+  await new Promise<void>((resolve) => {
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`[horseed] HTTP server listening on port ${port}`);
+      resolve();
+    });
   });
+
+  await prepareDatabase();
+  console.log('[horseed] Ready — API and database are up');
 }
 
 main().catch((err) => {
