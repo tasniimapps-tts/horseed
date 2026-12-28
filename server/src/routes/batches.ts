@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { ok, fail } from '../utils/response.js';
 import { staffOnly } from '../middleware/auth.js';
+import { routeParam } from '../utils/params.js';
 
 const router = Router();
 
@@ -35,9 +36,10 @@ router.post('/', staffOnly, async (req, res) => {
 });
 
 router.delete('/:id', staffOnly, async (req, res) => {
-  const count = await prisma.student.count({ where: { batchId: req.params.id } });
+  const id = routeParam(req, 'id');
+  const count = await prisma.student.count({ where: { batchId: id } });
   if (count > 0) return fail(res, 400, 'Cannot delete a batch that still has students');
-  await prisma.academicBatch.delete({ where: { id: req.params.id } });
+  await prisma.academicBatch.delete({ where: { id } });
   return ok(res, { deleted: true }, 'Batch deleted successfully');
 });
 
@@ -51,7 +53,7 @@ router.put('/:id', staffOnly, async (req, res) => {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, 'Invalid data');
   const batch = await prisma.academicBatch.update({
-    where: { id: req.params.id },
+    where: { id: routeParam(req, 'id') },
     data: parsed.data,
   });
   return ok(res, batch, 'Batch updated successfully');

@@ -4,6 +4,7 @@ import { ActivityType, Gender, Prisma, StudentStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { ok, fail } from '../utils/response.js';
 import { adminOnly, staffOnly } from '../middleware/auth.js';
+import { routeParam } from '../utils/params.js';
 
 const router = Router();
 router.use(staffOnly);
@@ -54,7 +55,7 @@ router.get('/', async (req, res) => {
 
 router.get('/:id/profile', async (req, res) => {
   const student = await prisma.student.findUnique({
-    where: { id: req.params.id },
+    where: { id: routeParam(req, 'id') },
     include: {
       period: true,
       batch: true,
@@ -90,7 +91,7 @@ router.get('/:id/profile', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   const student = await prisma.student.findUnique({
-    where: { id: req.params.id },
+    where: { id: routeParam(req, 'id') },
     include: {
       period: true,
       batch: true,
@@ -149,7 +150,7 @@ router.put('/:id', async (req, res) => {
     data.registrationDate = new Date(parsed.data.registrationDate);
   }
   const student = await prisma.student.update({
-    where: { id: req.params.id },
+    where: { id: routeParam(req, 'id') },
     data,
     include: { period: true, batch: true },
   });
@@ -159,7 +160,7 @@ router.put('/:id', async (req, res) => {
 router.patch('/:id/period', async (req, res) => {
   const periodId = z.number().int().min(1).max(6).parse(req.body.periodId);
   const student = await prisma.student.update({
-    where: { id: req.params.id },
+    where: { id: routeParam(req, 'id') },
     data: { periodId },
     include: { period: true, batch: true },
   });
@@ -167,14 +168,14 @@ router.patch('/:id/period', async (req, res) => {
 });
 
 router.delete('/:id', adminOnly, async (req, res) => {
-  await prisma.student.delete({ where: { id: req.params.id } });
+  await prisma.student.delete({ where: { id: routeParam(req, 'id') } });
   return ok(res, { deleted: true });
 });
 
 router.patch('/:id/status', async (req, res) => {
   const status = z.nativeEnum(StudentStatus).parse(req.body.status);
   const student = await prisma.student.update({
-    where: { id: req.params.id },
+    where: { id: routeParam(req, 'id') },
     data: { status },
     include: { batch: true },
   });

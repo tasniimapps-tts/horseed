@@ -4,6 +4,7 @@ import { ActivityType, AttendanceStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { ok, fail } from '../utils/response.js';
 import { requireRoles } from '../middleware/auth.js';
+import { routeParam } from '../utils/params.js';
 
 const router = Router();
 const liaisonOnly = requireRoles('PARENT_LIAISON', 'ADMIN');
@@ -63,8 +64,9 @@ router.patch('/attendance/:recordId/parent-call', liaisonOnly, async (req, res) 
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, 'Reason from parent call is required');
 
+  const recordId = routeParam(req, 'recordId');
   const existing = await prisma.attendanceRecord.findUnique({
-    where: { id: req.params.recordId },
+    where: { id: recordId },
     include: { student: true },
   });
   if (!existing) return fail(res, 404, 'Attendance record not found');
@@ -73,7 +75,7 @@ router.patch('/attendance/:recordId/parent-call', liaisonOnly, async (req, res) 
   }
 
   const updated = await prisma.attendanceRecord.update({
-    where: { id: req.params.recordId },
+    where: { id: recordId },
     data: {
       parentCallReason: parsed.data.parentCallReason,
       parentCallNotes: parsed.data.parentCallNotes ?? null,
@@ -89,7 +91,7 @@ router.patch('/attendance/:recordId/parent-call', liaisonOnly, async (req, res) 
   await prisma.activityLog.create({
     data: {
       type: ActivityType.PARENT_CALLED,
-      message: `Parent contacted for ${existing.student.fullName}: ${parsed.data.parentCallReason}`,
+      message: `Parent contacted for ${updated.student.fullName}: ${parsed.data.parentCallReason}`,
       metadata: { recordId: existing.id, studentId: existing.studentId },
     },
   });
