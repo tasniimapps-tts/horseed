@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #10105a;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #e1e0ff;
+  --color-on-primary-container: #0e0e59;
+  --color-academy-green: #12b43c;
+  --color-secondary-accent: #12a8d0;
+  --color-background: #f5f7f5;
+  --color-on-background: #191c1b;
+  --color-surface: #ffffff;
+  --color-on-surface: #191c1b;
+  --color-on-surface-variant: #444746;
+  --color-surface-container-low: #fbfdfb;
+  --color-surface-container: #eff1ef;
+  --color-outline-variant: #e5eae5;
+  --color-warning-container: #fff0d6;
+  --color-on-warning-container: #3b2100;
+  --color-error: #ba1a1a;
+  --color-success-container: #c8ffc1;
+  --font-headline: "Red Hat Display", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-on-background font-body antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}

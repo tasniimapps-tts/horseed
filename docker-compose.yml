@@ -1,0 +1,90 @@
+# BAYAAN PMS — production (Coolify / Docker Compose)
+# Point the public domain at the frontend service, port 80.
+# sslip.io example: http://YOUR_HOST.sslip.io:80  (include :80 for Coolify Traefik)
+# Use http:// for sslip.io unless you terminate TLS yourself.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-apartment}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Coolify env}
+    expose:
+      - "5432"
+    volumes:
+      - bayaan_pgdata:/var/lib/postgresql/data
+    networks:
+      - bayaan
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      target: production
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in Coolify env}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-apartment}?schema=public
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      UPLOAD_DIR: ./uploads
+      SEED_ON_START: ${SEED_ON_START:-false}
+    expose:
+      - "4000"
+    volumes:
+      - bayaan_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bayaan
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - bayaan
+      - coolify
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+networks:
+  bayaan:
+  coolify:
+    external: true
+
+volumes:
+  bayaan_pgdata:
+  bayaan_uploads:

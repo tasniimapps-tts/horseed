@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  GRADUATED
+}
+
+enum UserRole {
+  ADMIN
+  TEACHER
+  PARENT_LIAISON
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum ExamProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ActivityType {
+  STUDENT_REGISTERED
+  ATTENDANCE_RECORDED
+  MARKS_ENTERED
+  EXAM_COMPLETED
+  PARENT_CALLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole @default(TEACHER)
+  permissions  Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  parentCalls  AttendanceRecord[] @relation("ParentCalls")
+}
+
+model AcademicBatch {
+  id        String    @id @default(cuid())
+  name      String
+  startYear Int
+  endYear   Int?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  students  Student[]
+}
+
+model Period {
+  id         Int                @id @default(autoincrement())
+  name       String
+  startTime  String
+  endTime    String
+  sortOrder  Int
+  students   Student[]
+  attendance AttendanceRecord[]
+}
+
+model Student {
+  id               String        @id @default(cuid())
+  studentId        String        @unique
+  fullName         String
+  gender           Gender
+  phone            String?
+  parentPhone      String?
+  batchId          String
+  batch            AcademicBatch @relation(fields: [batchId], references: [id])
+  periodId         Int
+  period           Period        @relation(fields: [periodId], references: [id])
+  registrationDate DateTime      @db.Date
+  status           StudentStatus @default(ACTIVE)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  books            StudentBook[]
+  attendance       AttendanceRecord[]
+}
+
+model Book {
+  id           Int              @id @default(autoincrement())
+  name         String           @unique
+  slug         String           @unique
+  sortOrder    Int
+  examConfig   ExamBookConfig?
+  studentBooks StudentBook[]
+}
+
+model ExamBookConfig {
+  id          Int      @id @default(autoincrement())
+  bookId      Int      @unique
+  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  writingMax  Int      @default(0)
+  practiceMax Int      @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+model StudentBook {
+  id                String             @id @default(cuid())
+  studentId         String
+  student           Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  bookId            Int
+  book              Book               @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  status            ExamProgressStatus @default(NOT_STARTED)
+  writingMarks      Int?
+  practiceMarks     Int?
+  totalMarks        Int?
+  writingFinalized  Boolean            @default(false)
+  practiceFinalized Boolean            @default(false)
+  completedAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([studentId, bookId])
+}
+
+model AttendanceRecord {
+  id                   String           @id @default(cuid())
+  studentId            String
+  student              Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  periodId             Int
+  period               Period           @relation(fields: [periodId], references: [id])
+  date                 DateTime         @db.Date
+  status               AttendanceStatus
+  remarks              String?
+  parentCallReason     String?
+  parentCallNotes      String?
+  parentCalledAt       DateTime?
+  parentCalledById     String?
+  parentCalledBy       User?            @relation("ParentCalls", fields: [parentCalledById], references: [id])
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@unique([studentId, date, periodId])
+  @@index([date, periodId])
+  @@index([status, date])
+}
+
+model ActivityLog {
+  id        String       @id @default(cuid())
+  type      ActivityType
+  message   String
+  metadata  Json?
+  createdAt DateTime     @default(now())
+}
+
+model AppSettings {
+  id                            Int      @id @default(1)
+  academyName                   String   @default("Horseed Academy – For Science and Languages")
+  academyAddress                String   @default("Mogadishu, Somalia")
+  academyPhone                  String   @default("")
+  studentIdPrefix               String   @default("HA-CS")
+  studentIdNextSequence         Int      @default(1)
+  attendanceLateCountsAsPresent Boolean  @default(true)
+  updatedAt                     DateTime @updatedAt
+}
