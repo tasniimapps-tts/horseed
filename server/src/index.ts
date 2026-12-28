@@ -10,6 +10,8 @@ import { resolveCorsOrigin } from './lib/corsOrigin.js';
 const app = express();
 const port = Number(process.env.PORT) || 4000;
 
+app.set('trust proxy', 1);
+
 app.use(helmet());
 app.use(
   cors({

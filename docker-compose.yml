@@ -1,6 +1,5 @@
 # Horseed Academy — production (Coolify / Docker Compose)
-# Point your public domain at the frontend service (port 80).
-# See COOLIFY.md for JWT_SECRET, DB_PASSWORD, CLIENT_ORIGIN.
+# Public domain → frontend :80 (nginx proxies /api → backend:4000)
 
 services:
   postgres:
@@ -15,7 +14,7 @@ services:
     volumes:
       - horseed_pgdata:/var/lib/postgresql/data
     networks:
-      - horseed
+      - horseed_internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -44,7 +43,10 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - horseed
+      horseed_internal:
+        aliases:
+          - backend
+          - horseed-api
 
   frontend:
     build:
@@ -53,23 +55,27 @@ services:
       args:
         VITE_API_URL: /api
     restart: unless-stopped
+    environment:
+      BACKEND_HOST: backend
+      BACKEND_PORT: "4000"
     expose:
       - "80"
     depends_on:
       backend:
         condition: service_started
     networks:
-      - horseed
+      - horseed_internal
       - coolify
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 15s
+      start_period: 30s
 
 networks:
-  horseed:
+  horseed_internal:
+    driver: bridge
   coolify:
     external: true
 
