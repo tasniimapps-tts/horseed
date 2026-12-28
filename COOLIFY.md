@@ -24,10 +24,13 @@ That usually means **`JWT_SECRET` is not in Coolify’s environment list** for t
 5. Click **Save**.
 6. **Redeploy** (use **Force rebuild** once after changing `docker-compose.yml`).
 
-7. Open **Logs** → container **backend**. You want:
-   - `[horseed] Running database migrations...`
-   - `[horseed] Starting API...`  
-   If you see the big **JWT_SECRET is missing** box, the variable is still not reaching the container — double-check the key name is `JWT_SECRET` (all caps, underscore).
+7. Open **Logs** → container **backend** (not only the deploy summary). You want:
+   - `[horseed] Syncing database schema (prisma db push)...`
+   - `Horseed API listening on port 4000`  
+   First boot can take **1–3 minutes** (schema sync). The health check allows **3 minutes** before marking unhealthy.  
+   If you see **JWT_SECRET is missing**, fix env vars in Coolify.
+
+**DB password:** avoid `@ # %` in `DB_PASSWORD` unless URL-encoded, or Postgres connection may fail during schema sync.
 
 ### Why compose was changed
 

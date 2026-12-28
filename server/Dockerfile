@@ -1,6 +1,5 @@
 # Horseed API — Express + Prisma + PostgreSQL
 # Build:  docker build -t horseed-api ./server
-# Dev:    docker build --target development -t horseed-api-dev ./server
 
 FROM node:20-bookworm-slim AS base
 WORKDIR /app
@@ -16,7 +15,7 @@ RUN npx prisma generate
 ENV NODE_ENV=development
 ENV PORT=4000
 EXPOSE 4000
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run dev"]
+CMD ["sh", "-c", "npx prisma db push --skip-generate && npm run dev"]
 
 FROM base AS production
 ENV PORT=4000
@@ -30,6 +29,6 @@ RUN npx prisma generate \
 ENV NODE_ENV=production
 USER nodeapp
 EXPOSE 4000
-HEALTHCHECK --interval=10s --timeout=5s --retries=12 --start-period=120s \
+HEALTHCHECK --interval=15s --timeout=10s --retries=8 --start-period=180s \
   CMD node -e "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-ENTRYPOINT ["sh", "./docker-entrypoint.sh"]
+CMD ["node", "dist/index.js"]
