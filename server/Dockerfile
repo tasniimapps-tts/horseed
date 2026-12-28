@@ -30,6 +30,6 @@ RUN npx prisma generate \
 ENV NODE_ENV=production
 USER nodeapp
 EXPOSE 4000
-HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=40s \
+HEALTHCHECK --interval=10s --timeout=5s --retries=12 --start-period=120s \
   CMD node -e "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["sh", "-c", "npx prisma migrate deploy && if [ \"$SEED_ON_START\" = \"true\" ]; then npx prisma db seed; fi && node dist/index.js"]
+ENTRYPOINT ["sh", "./docker-entrypoint.sh"]

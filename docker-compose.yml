@@ -1,9 +1,10 @@
 # Horseed Academy — production (Coolify / Docker Compose)
 # Point your public domain at the frontend service (port 80).
 #
-# Required Coolify environment variables (enable "Available at Buildtime"):
+# Required Coolify env (RUNTIME + buildtime if Coolify offers both):
 #   DB_PASSWORD   — PostgreSQL password
-#   JWT_SECRET    — long random string for signing login tokens
+#   JWT_SECRET    — openssl rand -hex 32  (empty = backend exits, unhealthy)
+# See COOLIFY.md
 # Optional:
 #   DB_NAME=horseed   DB_USER=postgres
 #   CLIENT_ORIGIN=https://your-domain.com
@@ -60,7 +61,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 90s
+      start_period: 120s
 
   frontend:
     build:
