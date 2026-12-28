@@ -36,12 +36,14 @@ services:
       context: ./server
       target: production
     restart: unless-stopped
+    # Load JWT_SECRET, CLIENT_ORIGIN, etc. from Coolify's .env — do not set JWT_SECRET
+    # to ${JWT_SECRET} here or Compose replaces Coolify secrets with an empty string.
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
       PORT: 4000
-      JWT_SECRET: ${JWT_SECRET}
       DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-horseed}?schema=public
-      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
       SEED_ON_START: ${SEED_ON_START:-false}
     expose:
       - "4000"

@@ -1,44 +1,55 @@
 # Deploy Horseed on Coolify (Docker Compose)
 
-## Why backend shows "unhealthy"
+## Backend "unhealthy" / `JWT_SECRET` not set
 
-If logs contain:
+Deploy logs show:
 
-`The "JWT_SECRET" variable is not set`
+`The "JWT_SECRET" variable is not set. Defaulting to a blank string.`
 
-the API **never starts**. Fix: add the variables below in Coolify, **Save**, then **Redeploy**.
+That usually means **`JWT_SECRET` is not in Coolify’s environment list** for this app (not only “missing in compose”).
 
-Open **backend** container logs in Coolify — you should see a boxed message if `JWT_SECRET` is missing.
+### Fix (step by step)
 
-## Environment variables (required)
+1. Coolify → **Projects** → your project → **horseed** (Docker Compose resource).
+2. Open **Environment Variables** (or **Configuration → Environment**).
+3. Click **+ Add** and create **exactly**:
 
-In Coolify → your Docker Compose resource → **Environment Variables**:
+   | Key | Value |
+   |-----|--------|
+   | `DB_PASSWORD` | (strong password — you may already have this) |
+   | `JWT_SECRET` | random string, e.g. `openssl rand -hex 32` |
+   | `CLIENT_ORIGIN` | `https://your-domain.com` (no trailing slash) |
 
-| Name | Example | Notes |
-|------|---------|--------|
-| `DB_PASSWORD` | long random password | Postgres + `DATABASE_URL` |
-| `JWT_SECRET` | run `openssl rand -hex 32` | **Required at runtime** |
-| `CLIENT_ORIGIN` | `https://your-domain.com` | Exact URL in the browser (CORS) |
+4. If you see **Is Build Variable?** / **Is Runtime Variable?** → turn **both ON** for `DB_PASSWORD` and `JWT_SECRET`.
+5. Click **Save**.
+6. **Redeploy** (use **Force rebuild** once after changing `docker-compose.yml`).
 
-Optional:
+7. Open **Logs** → container **backend**. You want:
+   - `[horseed] Running database migrations...`
+   - `[horseed] Starting API...`  
+   If you see the big **JWT_SECRET is missing** box, the variable is still not reaching the container — double-check the key name is `JWT_SECRET` (all caps, underscore).
+
+### Why compose was changed
+
+Setting `JWT_SECRET: ${JWT_SECRET}` in `docker-compose.yml` makes Compose inject **empty** `JWT_SECRET` when the key is missing from the deploy `.env`, which **overrides** Coolify. The backend now loads secrets via `env_file: .env` instead.
+
+## Other variables
 
 | Name | Default |
 |------|---------|
 | `DB_NAME` | `horseed` |
 | `DB_USER` | `postgres` |
 | `SEED_ON_START` | `true` **once**, then `false` |
-| `VITE_API_URL` | `/api` (leave default) |
-
-If Coolify has **Available at Buildtime** and **Available at Runtime**, enable **both** for `DB_PASSWORD` and `JWT_SECRET`.
+| `VITE_API_URL` | `/api` |
 
 ## Domain
 
-Attach your domain to the **frontend** service, port **80**.
+Map your domain to the **frontend** service, port **80**.
 
-## After first successful deploy
+## Login after seed
 
-Login: `admin@horseed.academy` / `Admin@2025` (only if `SEED_ON_START=true` ran once).
+`admin@horseed.academy` / `Admin@2025`
 
-## Force rebuild
+## Stale images
 
-If Coolify says "Build step skipped" but you changed code, use **Redeploy** with **Rebuild** / clear cache so images refresh.
+If logs say **Build step skipped**, run **Redeploy** with **Rebuild** after pushing new commits.

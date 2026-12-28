@@ -1,6 +1,12 @@
 #!/bin/sh
 set -e
 
+# Coolify / compose may use different secret keys — normalize to JWT_SECRET
+if [ -n "$JWT_SECRET_FILE" ] && [ -f "$JWT_SECRET_FILE" ]; then
+  JWT_SECRET=$(cat "$JWT_SECRET_FILE")
+  export JWT_SECRET
+fi
+
 if [ -z "$JWT_SECRET" ] || [ "$JWT_SECRET" = "" ]; then
   echo ""
   echo "============================================================"
