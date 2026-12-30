@@ -43,10 +43,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      horseed_internal:
-        aliases:
-          - backend
-          - horseed-api
+      - horseed_internal
 
   frontend:
     build:
@@ -55,9 +52,6 @@ services:
       args:
         VITE_API_URL: /api
     restart: unless-stopped
-    environment:
-      BACKEND_HOST: backend
-      BACKEND_PORT: "4000"
     expose:
       - "80"
     depends_on:

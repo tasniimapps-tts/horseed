@@ -51,6 +51,16 @@ Setting `JWT_SECRET: ${JWT_SECRET}` in `docker-compose.yml` makes Compose inject
 
 Map your domain to the **frontend** service, port **80**.
 
+## Coolify “503 — site not available”
+
+This is **Coolify’s proxy**, not your login page. Usually the **frontend container never started nginx** (common if a startup script waited for the API and exited).
+
+1. Coolify → **Logs** → **frontend** — confirm nginx is running, not crashing on startup.
+2. Confirm the domain is assigned to **frontend** (port **80**), status **Running**.
+3. **Redeploy** with **Force rebuild** after the latest compose changes (frontend must start even when the API is still syncing the DB).
+
+After the site loads, test `https://your-domain/health` then login. API still starting may show **502** on `/api` briefly — wait for backend logs to show `Ready`.
+
 ## Login after seed
 
 `admin@horseed.academy` / `Admin@2025`
