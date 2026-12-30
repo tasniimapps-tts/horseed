@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import api, { unwrap } from '../api/client';
+import api, { getApiErrorMessage, unwrap } from '../api/client';
 
 export type UserRole = 'ADMIN' | 'TEACHER' | 'PARENT_LIAISON';
 
@@ -34,12 +34,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(email: string, password: string) {
-    const result = await unwrap<{ token: string; user: User }>(
-      api.post('/auth/login', { email, password }),
-    );
-    localStorage.setItem('horseed_token', result.token);
-    setUser(result.user);
-    return result.user;
+    try {
+      const result = await unwrap<{ token: string; user: User }>(
+        api.post('/auth/login', { email, password }),
+      );
+      localStorage.setItem('horseed_token', result.token);
+      setUser(result.user);
+      return result.user;
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err));
+    }
   }
 
   function logout() {

@@ -70,6 +70,12 @@ export function LoginPage() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
+          <p className="mt-6 text-center text-xs leading-relaxed text-on-surface-variant">
+            First time on a new server? Use the seeded admin account after deploy:{' '}
+            <span className="font-mono text-primary">admin@horseed.academy</span> /{' '}
+            <span className="font-mono text-primary">Admin@2025</span>
+            . Other emails must be created under Users by an admin.
+          </p>
         </form>
       </div>
     </div>

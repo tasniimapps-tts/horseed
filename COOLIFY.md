@@ -63,7 +63,16 @@ After the site loads, test `https://your-domain/health` then login. API still st
 
 ## Login after seed
 
-`admin@horseed.academy` / `Admin@2025`
+Set `SEED_ON_START=true`, redeploy once, then set back to `false`.
+
+| Role | Email | Password |
+|------|--------|----------|
+| Admin | `admin@horseed.academy` | `Admin@2025` |
+| Teacher | `teacher@horseed.academy` | `Teacher@2025` |
+
+**401 Invalid email or password** means the API is working, but that user is **not in the production database** (e.g. `bakar@gmail.com` only exists on your laptop). Use the accounts above, or seed again.
+
+To re-seed: Coolify → **backend** → terminal / one-off command: `npx prisma db seed` (with the same env as the container).
 
 ## Stale images
 
