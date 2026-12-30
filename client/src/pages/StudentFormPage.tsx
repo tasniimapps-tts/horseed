@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import api, { unwrap } from '../api/client';
+import api, { getApiErrorMessage, unwrap } from '../api/client';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
 import { useToast } from '../context/ToastContext';
@@ -48,7 +48,7 @@ export function StudentFormPage() {
       toast.success('Student registered successfully');
       navigate('/students');
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e)),
   });
 
   return (

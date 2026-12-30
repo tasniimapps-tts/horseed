@@ -1,25 +1,8 @@
 import { PrismaClient, UserRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { ensureReferenceData } from '../src/referenceData.js';
 
 const prisma = new PrismaClient();
-
-const PERIODS = [
-  { name: 'Period 1', startTime: '1:00 PM', endTime: '2:00 PM', sortOrder: 1 },
-  { name: 'Period 2', startTime: '2:00 PM', endTime: '3:00 PM', sortOrder: 2 },
-  { name: 'Period 3', startTime: '3:00 PM', endTime: '4:00 PM', sortOrder: 3 },
-  { name: 'Period 4', startTime: '4:00 PM', endTime: '5:00 PM', sortOrder: 4 },
-  { name: 'Period 5', startTime: '5:00 PM', endTime: '6:00 PM', sortOrder: 5 },
-  { name: 'Period 6', startTime: '6:00 PM', endTime: '7:00 PM', sortOrder: 6 },
-];
-
-const BOOKS = [
-  { name: 'MS Windows', slug: 'ms-windows', sortOrder: 1, writingMax: 40, practiceMax: 60 },
-  { name: 'MS Word', slug: 'ms-word', sortOrder: 2, writingMax: 40, practiceMax: 60 },
-  { name: 'MS Excel', slug: 'ms-excel', sortOrder: 3, writingMax: 0, practiceMax: 100 },
-  { name: 'MS Access', slug: 'ms-access', sortOrder: 4, writingMax: 40, practiceMax: 60 },
-  { name: 'MS PowerPoint', slug: 'ms-powerpoint', sortOrder: 5, writingMax: 40, practiceMax: 60 },
-  { name: 'Computer Hardware', slug: 'computer-hardware', sortOrder: 6, writingMax: 100, practiceMax: 0 },
-];
 
 async function clearDemoData() {
   await prisma.attendanceRecord.deleteMany();
@@ -69,26 +52,7 @@ async function main() {
     },
   });
 
-  for (const p of PERIODS) {
-    await prisma.period.upsert({
-      where: { id: p.sortOrder },
-      update: { name: p.name, startTime: p.startTime, endTime: p.endTime, sortOrder: p.sortOrder },
-      create: { id: p.sortOrder, ...p },
-    });
-  }
-
-  for (const b of BOOKS) {
-    const book = await prisma.book.upsert({
-      where: { slug: b.slug },
-      update: { name: b.name, sortOrder: b.sortOrder },
-      create: { name: b.name, slug: b.slug, sortOrder: b.sortOrder },
-    });
-    await prisma.examBookConfig.upsert({
-      where: { bookId: book.id },
-      update: { writingMax: b.writingMax, practiceMax: b.practiceMax },
-      create: { bookId: book.id, writingMax: b.writingMax, practiceMax: b.practiceMax },
-    });
-  }
+  await ensureReferenceData(prisma);
 
   const year = new Date().getFullYear();
   await prisma.academicBatch.create({

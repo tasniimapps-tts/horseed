@@ -21,6 +21,17 @@ const studentSchema = z.object({
 });
 
 async function nextStudentId(tx: Prisma.TransactionClient) {
+  await tx.appSettings.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      academyName: 'Horseed Academy – For Science and Languages',
+      academyAddress: 'Mogadishu, Somalia',
+      studentIdPrefix: 'HA-CS',
+      studentIdNextSequence: 1,
+    },
+  });
   const settings = await tx.appSettings.update({
     where: { id: 1 },
     data: { studentIdNextSequence: { increment: 1 } },
@@ -109,7 +120,19 @@ router.post('/', async (req, res) => {
   const batch = await prisma.academicBatch.findUnique({ where: { id: parsed.data.batchId } });
   if (!batch) return fail(res, 400, 'Academic batch not found');
 
-  const books = await prisma.book.findMany();
+  const period = await prisma.period.findUnique({ where: { id: parsed.data.periodId } });
+  if (!period) {
+    return fail(res, 400, 'That period does not exist yet. Redeploy the backend or set SEED_ON_START=true once.');
+  }
+
+  const books = await prisma.book.findMany({ orderBy: { sortOrder: 'asc' } });
+  if (books.length === 0) {
+    return fail(
+      res,
+      400,
+      'Exam books are not set up yet. Redeploy the backend or set SEED_ON_START=true once.',
+    );
+  }
   const created = await prisma.$transaction(async (tx) => {
     const studentId = await nextStudentId(tx);
     const student = await tx.student.create({

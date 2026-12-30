@@ -8,6 +8,14 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     if (err.code === 'P2002') {
       return fail(res, 409, 'A record with this data already exists.', 'DUPLICATE_RECORD');
     }
+    if (err.code === 'P2003') {
+      return fail(
+        res,
+        400,
+        'Invalid period or batch. Redeploy the backend so default periods and books are created.',
+        'FOREIGN_KEY',
+      );
+    }
   }
   if (err instanceof Error) {
     return fail(res, 500, err.message);

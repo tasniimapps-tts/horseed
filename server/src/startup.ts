@@ -1,5 +1,7 @@
 import { execSync } from 'node:child_process';
 import { ensureBootstrapUsers } from './bootstrapUsers.js';
+import { prisma } from './lib/prisma.js';
+import { ensureReferenceData } from './referenceData.js';
 
 export function ensureDatabaseUrl(): void {
   if (process.env.DATABASE_URL?.trim()) return;
@@ -46,6 +48,7 @@ export async function prepareDatabase(): Promise<void> {
   }
 
   await ensureBootstrapUsers();
+  await ensureReferenceData(prisma);
 
   if (process.env.SEED_ON_START === 'true') {
     console.log('[horseed] SEED_ON_START=true — running full seed...');
