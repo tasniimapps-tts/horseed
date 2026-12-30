@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { ensureBootstrapUsers } from './bootstrapUsers.js';
 
 export function ensureDatabaseUrl(): void {
   if (process.env.DATABASE_URL?.trim()) return;
@@ -44,8 +45,10 @@ export async function prepareDatabase(): Promise<void> {
     process.exit(1);
   }
 
+  await ensureBootstrapUsers();
+
   if (process.env.SEED_ON_START === 'true') {
-    console.log('[horseed] SEED_ON_START=true — running seed...');
+    console.log('[horseed] SEED_ON_START=true — running full seed...');
     try {
       execSync('npx prisma db seed', { stdio: 'inherit', env: process.env });
     } catch (e) {

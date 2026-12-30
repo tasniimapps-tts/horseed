@@ -16,7 +16,8 @@ const loginSchema = z.object({
 router.post('/login', async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, 'Invalid credentials');
-  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  const email = parsed.data.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
     return fail(res, 401, 'Invalid email or password');
   }

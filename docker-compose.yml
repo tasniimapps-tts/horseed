@@ -37,6 +37,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME:-horseed}
       SEED_ON_START: ${SEED_ON_START:-false}
+      RESET_DEFAULT_ADMIN: ${RESET_DEFAULT_ADMIN:-false}
     expose:
       - "4000"
     depends_on:

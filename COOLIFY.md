@@ -70,9 +70,11 @@ Set `SEED_ON_START=true`, redeploy once, then set back to `false`.
 | Admin | `admin@horseed.academy` | `Admin@2025` |
 | Teacher | `teacher@horseed.academy` | `Teacher@2025` |
 
-**401 Invalid email or password** means the API is working, but that user is **not in the production database** (e.g. `bakar@gmail.com` only exists on your laptop). Use the accounts above, or seed again.
+**401 Invalid email or password** with `admin@horseed.academy`:
 
-To re-seed: Coolify → **backend** → terminal / one-off command: `npx prisma db seed` (with the same env as the container).
+1. **Restart backend** — on an empty database it auto-creates admin + teacher on startup.
+2. Or set **`RESET_DEFAULT_ADMIN=true`**, redeploy once, login with `Admin@2025`, then set it back to `false`.
+3. Or set **`SEED_ON_START=true`** for full seed (periods, books, batch), then `false`.
 
 ## Stale images
 
