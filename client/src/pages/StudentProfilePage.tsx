@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
-import api, { unwrap } from '../api/client';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Pencil, Trash2 } from 'lucide-react';
+import api, { getApiErrorMessage, unwrap } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
@@ -38,6 +40,8 @@ type Profile = {
 
 export function StudentProfilePage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
   const { data, isLoading } = useQuery({
@@ -66,6 +70,16 @@ export function StudentProfilePage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.delete(`/students/${id}`)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['students'] });
+      toast.success('Student deleted successfully');
+      navigate('/students');
+    },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e)),
+  });
+
   useEffect(() => {
     if (data?.student.period?.id) setPeriodId(String(data.student.period.id));
   }, [data?.student.period?.id]);
@@ -76,6 +90,12 @@ export function StudentProfilePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-3">
+        <Link to={`/students/${student.id}/edit`}>
+          <Button variant="outline">
+            <Pencil className="h-4 w-4" />
+            Edit student
+          </Button>
+        </Link>
         <Link to={`/exams/progress/${student.id}`}>
           <Button variant="outline">Examination progress</Button>
         </Link>
@@ -90,6 +110,25 @@ export function StudentProfilePage() {
         {student.status === 'ACTIVE' ? (
           <Button variant="outline" onClick={() => toggleStatus.mutate('GRADUATED')}>
             Mark as graduated
+          </Button>
+        ) : null}
+        {isAdmin ? (
+          <Button
+            variant="outline"
+            className="text-red-700"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Delete ${student.fullName} (${student.studentId})? This removes attendance and exam data permanently.`,
+                )
+              ) {
+                remove.mutate();
+              }
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete student
           </Button>
         ) : null}
       </div>

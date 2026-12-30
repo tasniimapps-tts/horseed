@@ -167,17 +167,31 @@ router.post('/', async (req, res) => {
 
 router.put('/:id', async (req, res) => {
   const parsed = studentSchema.partial().safeParse(req.body);
-  if (!parsed.success) return fail(res, 400, 'Invalid data');
+  if (!parsed.success) return fail(res, 400, parsed.error.issues[0]?.message ?? 'Invalid data');
+
+  const studentId = routeParam(req, 'id');
+  const existing = await prisma.student.findUnique({ where: { id: studentId } });
+  if (!existing) return fail(res, 404, 'Student not found');
+
+  if (parsed.data.batchId) {
+    const batch = await prisma.academicBatch.findUnique({ where: { id: parsed.data.batchId } });
+    if (!batch) return fail(res, 400, 'Academic batch not found');
+  }
+  if (parsed.data.periodId) {
+    const period = await prisma.period.findUnique({ where: { id: parsed.data.periodId } });
+    if (!period) return fail(res, 400, 'That period does not exist');
+  }
+
   const data: Record<string, unknown> = { ...parsed.data };
   if (parsed.data.registrationDate) {
     data.registrationDate = new Date(parsed.data.registrationDate);
   }
   const student = await prisma.student.update({
-    where: { id: routeParam(req, 'id') },
+    where: { id: studentId },
     data,
     include: { period: true, batch: true },
   });
-  return ok(res, student);
+  return ok(res, student, 'Student updated successfully');
 });
 
 router.patch('/:id/period', async (req, res) => {
@@ -191,8 +205,11 @@ router.patch('/:id/period', async (req, res) => {
 });
 
 router.delete('/:id', adminOnly, async (req, res) => {
-  await prisma.student.delete({ where: { id: routeParam(req, 'id') } });
-  return ok(res, { deleted: true });
+  const studentId = routeParam(req, 'id');
+  const existing = await prisma.student.findUnique({ where: { id: studentId } });
+  if (!existing) return fail(res, 404, 'Student not found');
+  await prisma.student.delete({ where: { id: studentId } });
+  return ok(res, { deleted: true }, 'Student deleted successfully');
 });
 
 router.patch('/:id/status', async (req, res) => {

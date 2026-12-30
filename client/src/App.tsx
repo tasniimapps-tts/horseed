@@ -75,6 +75,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="students/new" element={<StudentFormPage />} />
+          <Route path="students/:id/edit" element={<StudentFormPage />} />
           <Route path="students/:id" element={<StudentProfilePage />} />
           <Route path="batches" element={<BatchesPage />} />
           <Route path="periods" element={<PeriodsPage />} />

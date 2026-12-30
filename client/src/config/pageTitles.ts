@@ -22,6 +22,7 @@ export function getPageTitle(pathname: string): string {
   };
 
   if (exact[path]) return exact[path];
+  if (/^\/students\/[^/]+\/edit$/.test(path)) return 'Edit Student';
   if (/^\/students\/[^/]+$/.test(path)) return 'Student Profile';
   if (path.startsWith('/exams/progress')) return 'Student Examination Progress';
   if (/^\/exams\/results\/[^/]+\/print$/.test(path)) return 'Printable Result Sheet';
