@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import api, { unwrap } from '../api/client';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
-import { AttendanceStatusRadio } from '../components/AttendanceStatusRadio';
+import { AttendancePresentCheckbox, isAttendancePresent } from '../components/AttendanceStatusRadio';
 import { ParentCallLogs } from '../components/ParentCallLogs';
 import { useToast } from '../context/ToastContext';
 
@@ -34,8 +34,10 @@ export function AttendancePage() {
   const statuses = useMemo(() => {
     const map: Record<string, { status: string; remarks: string }> = {};
     for (const r of rows) {
+      const rawStatus = draft[r.student.id]?.status ?? r.record?.status ?? 'PRESENT';
+      const status = isAttendancePresent(rawStatus) ? 'PRESENT' : 'ABSENT';
       map[r.student.id] = {
-        status: draft[r.student.id]?.status ?? r.record?.status ?? 'PRESENT',
+        status,
         remarks: draft[r.student.id]?.remarks ?? r.record?.remarks ?? '',
       };
     }
@@ -102,10 +104,8 @@ export function AttendancePage() {
           {summary ? (
             <div className="flex flex-wrap gap-4 text-sm text-on-surface-variant">
               <span>Total: {summary.total}</span>
-              <span>Present: {summary.present}</span>
-              <span>Absent: {summary.absent}</span>
-              <span>Late: {summary.late}</span>
-              <span>Excused: {summary.excused}</span>
+              <span className="text-green-900">Present: {summary.present + (summary.late ?? 0) + (summary.excused ?? 0)}</span>
+              <span className="text-red-800">Absent: {summary.absent}</span>
             </div>
           ) : null}
 
@@ -115,7 +115,7 @@ export function AttendancePage() {
                 <tr>
                   <th className="pb-2 text-left">ID</th>
                   <th className="pb-2 text-left">Name</th>
-                  <th className="pb-2 text-left">Status</th>
+                  <th className="pb-2 text-left">Attendance</th>
                   <th className="pb-2 text-left">Remarks</th>
                 </tr>
               </thead>
@@ -125,14 +125,13 @@ export function AttendancePage() {
                     <td className="py-2 font-mono text-xs">{r.student.studentId}</td>
                     <td className="py-2">{r.student.fullName}</td>
                     <td className="py-2">
-                      <AttendanceStatusRadio
-                        groupName={`status-${r.student.id}`}
-                        value={statuses[r.student.id]?.status ?? 'PRESENT'}
-                        onChange={(status) =>
+                      <AttendancePresentCheckbox
+                        present={isAttendancePresent(statuses[r.student.id]?.status)}
+                        onChange={(present) =>
                           setDraft({
                             ...draft,
                             [r.student.id]: {
-                              status,
+                              status: present ? 'PRESENT' : 'ABSENT',
                               remarks: statuses[r.student.id]?.remarks ?? '',
                             },
                           })

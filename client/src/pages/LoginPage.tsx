@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@horseed.academy');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,8 +52,10 @@ export function LoginPage() {
             <input
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder=""
               className="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
@@ -70,12 +72,6 @@ export function LoginPage() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
-          <p className="mt-6 text-center text-xs leading-relaxed text-on-surface-variant">
-            First time on a new server? Use the seeded admin account after deploy:{' '}
-            <span className="font-mono text-primary">admin@horseed.academy</span> /{' '}
-            <span className="font-mono text-primary">Admin@2025</span>
-            . Other emails must be created under Users by an admin.
-          </p>
         </form>
       </div>
     </div>
