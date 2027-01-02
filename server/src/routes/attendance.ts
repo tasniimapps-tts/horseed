@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ActivityType, AttendanceStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { ok, fail } from '../utils/response.js';
+import { isTodayAttendanceDate } from '../utils/attendanceDate.js';
 
 const router = Router();
 
@@ -52,6 +53,10 @@ router.post('/session', async (req, res) => {
   });
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, 'Invalid attendance payload');
+
+  if (!isTodayAttendanceDate(parsed.data.date)) {
+    return fail(res, 400, 'Attendance can only be saved for today.');
+  }
 
   const date = new Date(parsed.data.date);
   date.setHours(0, 0, 0, 0);

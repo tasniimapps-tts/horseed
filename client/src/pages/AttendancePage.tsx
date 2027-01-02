@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { formatDisplayDate, todayLocalDateString } from '../utils/date';
 import { Link } from 'react-router-dom';
-import api, { unwrap } from '../api/client';
+import api, { getApiErrorMessage, unwrap } from '../api/client';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
 import { AttendancePresentCheckbox, isAttendancePresent } from '../components/AttendanceStatusRadio';
@@ -17,7 +18,8 @@ type AttendanceRow = {
 export function AttendancePage() {
   const qc = useQueryClient();
   const toast = useToast();
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const today = todayLocalDateString();
+  const date = today;
   const [periodId, setPeriodId] = useState('1');
   const [draft, setDraft] = useState<Record<string, { status: string; remarks: string }>>({});
 
@@ -62,7 +64,7 @@ export function AttendancePage() {
       qc.invalidateQueries({ queryKey: ['attendance-session', date, periodId] });
       toast.success('Attendance saved successfully');
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e)),
   });
 
   function markAll(status: string) {
@@ -81,8 +83,10 @@ export function AttendancePage() {
       <Card>
         <CardHeader title="Daily Attendance" />
         <CardBody className="space-y-4">
-          <div className="flex flex-wrap gap-3">
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-outline-variant px-3 py-2 text-sm" />
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant">
+              <span className="font-medium text-primary">Today:</span> {formatDisplayDate(date)}
+            </p>
             <select value={periodId} onChange={(e) => setPeriodId(e.target.value)} className="rounded-lg border border-outline-variant px-3 py-2 text-sm">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <option key={n} value={n}>

@@ -5,15 +5,25 @@ import { prisma } from '../lib/prisma.js';
 import { ok, fail } from '../utils/response.js';
 import { requireRoles } from '../middleware/auth.js';
 import { routeParam } from '../utils/params.js';
+import {
+  isTodayAttendanceDate,
+  prismaDateToString,
+  todayAttendanceDateString,
+} from '../utils/attendanceDate.js';
 
 const router = Router();
 const liaisonOnly = requireRoles('PARENT_LIAISON', 'ADMIN');
 
 /** Present + absent (and late/excused) for parent follow-up — liaison cannot see exams. */
 router.get('/attendance', liaisonOnly, async (req, res) => {
-  const dateStr = String(req.query.date ?? new Date().toISOString().slice(0, 10));
+  const todayStr = todayAttendanceDateString();
+  const dateStr = String(req.query.date ?? todayStr);
+  if (!isTodayAttendanceDate(dateStr)) {
+    return fail(res, 400, 'Parent liaison can only view today’s attendance.');
+  }
+
   const periodId = req.query.periodId ? Number(req.query.periodId) : undefined;
-  const focus = String(req.query.focus ?? 'all'); // all | absent | needs_call
+  const focus = String(req.query.focus ?? 'absent'); // absent | needs_call | all
 
   const date = new Date(dateStr);
   date.setHours(0, 0, 0, 0);
@@ -43,14 +53,9 @@ router.get('/attendance', liaisonOnly, async (req, res) => {
 
   let rows = records;
   if (focus === 'absent') {
-    rows = records.filter((r) => r.status === 'ABSENT' || r.status === 'LATE');
+    rows = records.filter((r) => r.status === 'ABSENT');
   } else if (focus === 'needs_call') {
-    rows = records.filter(
-      (r) =>
-        (r.status === 'ABSENT' || r.status === 'LATE') &&
-        !r.parentCalledAt &&
-        r.student.parentPhone,
-    );
+    rows = records.filter((r) => r.status === 'ABSENT' && !r.parentCalledAt);
   }
 
   return ok(res, { date: dateStr, rows });
@@ -70,8 +75,13 @@ router.patch('/attendance/:recordId/parent-call', liaisonOnly, async (req, res) 
     include: { student: true },
   });
   if (!existing) return fail(res, 404, 'Attendance record not found');
-  if (existing.status !== 'ABSENT' && existing.status !== 'LATE' && existing.status !== 'EXCUSED') {
-    return fail(res, 400, 'Parent call is only logged for absent, late, or excused students');
+
+  if (!isTodayAttendanceDate(prismaDateToString(existing.date))) {
+    return fail(res, 400, 'Absence reasons can only be recorded for today.');
+  }
+
+  if (existing.status !== 'ABSENT') {
+    return fail(res, 400, 'Only absent students can have an absence reason recorded');
   }
 
   const updated = await prisma.attendanceRecord.update({
